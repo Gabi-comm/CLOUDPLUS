@@ -1,0 +1,28 @@
+
+configure terminal
+interface BVI1
+ ip address 10.<M>.1.200 255.255.255.0
+exit
+ip dhcp excluded-address 10.<M>.1.1 10.<M>.1.99
+ip dhcp excluded-address 10.<M>.1.150 10.<M>.1.254
+ip dhcp pool PHONES
+ network 10.<M>.1.0 255.255.255.0
+ default-router 10.<M>.1.200
+ dns-server 8.8.8.8
+exit
+dot11 ssid Grafana-<M>
+ authentication open
+ authentication key-management wpa version 2
+ wpa-psk ascii 0 C1sc0123
+ guest-mode
+exit
+interface Dot11Radio0
+ encryption mode ciphers aes-ccm
+ ssid Grafana-<M>
+ no shutdown
+exit
+interface Dot11Radio1
+ encryption mode ciphers aes-ccm
+ ssid Grafana-<M>
+ no shutdown
+end
