@@ -1,0 +1,164 @@
+TASK1: COLLAPSED BACKBONE: BASIC LAYER3 CONFIGURATION.
+!@@@CORE SWITCH SA TAAS
+config t
+   hostname COREtaas-~~
+   enable secret pass
+   service password-encryption
+   no logging console
+   no ip domain-lookup
+   line console 0
+     password pass
+     login
+     exec-timeout 0 0
+    line vty 0 14
+      password pass
+      login
+      exec-timeout 0 0
+   Int Vlan 1
+     no shutdown
+	 ip add 10.~~.1.2 255.255.255.0
+	 description MGMTDATA
+end
+
+!!!DAPAT 7 UNDER~~SCORE ANG NA EDIT MO  ( LINE 34 to 68 PASTE TO COREBABA SWITCH )
+!@@@LeafSwitchONLY
+config t
+   hostname COREbaba-~~
+   enable secret pass
+   service password-encryption
+   no logging console
+   no ip domain-lookup
+   line console 0
+     password pass
+     login
+     exec-timeout 0 0
+    line vty 0 14
+      password pass
+      login
+      exec-timeout 0 0
+   Int Gi 0/1
+     no shutdown
+	  no switchport
+	  ip add 10.~~.~~.4 255.255.255.0
+   Int Vlan 1
+     no shutdown
+	 ip add 10.~~.1.4 255.255.255.0
+	 description MGMTDATA
+end
+
+WARNING: IF YOU SEE AMBER/ORANGE= NEEDS FIXING!!!
+
+Trunk Ports: switch to switch:
+TAAS/BABA:
+config t
+Int Range fa0/10-12
+ ! shutdown
+ no shutdown
+ switchport trunk Encap Dot1Q
+ switchport mode trunk
+ do sh int trunk
+end
+
+CCNPSkillsNow: Etherchannel with LinkAggregationControlProtocol:
+WARNING: THREE CABLES IS BETTER THAN ONE!
+@taas/BABA:
+config t
+Int Range fa0/10-12
+ channel-group 1 mode active
+ channel-protocol Lacp
+ do sh etherchannel summary
+ do sh int po1 | inc BW
+
+
+!DHCP: DYNAMIC HOST CONFIGURATION PROTOCOL
+!!!DAPAT 21 UNDER SCORE ANG NA EDIT MO  ( LINE 72 to 99 PASTE TO COREBABA SWITCH )
+!@@@LEAF SWITCH
+config t
+ip dhcp Excluded-add 10.~~.1.1 10.~~.1.100
+ip dhcp pool MGMTDATA
+   network 10.~~.1.0 255.255.255.0
+   default-router 10.~~.1.4
+   domain-name MGMTDATA.COM
+   dns-server 10.~~.1.10
+end
+
+
+TASK3***TASK3***TASK3***
+TASK3***TASK3***TASK3***
+PRIMARY EDGE ROUTER CONFIGURATION! owned by PLDT !!!
+!@@@EDGE ROUTE CONFIG
+config t
+   hostname EDGE-~~
+   enable secret pass
+   service password-encryption
+   no logging console
+   no ip domain-lookup
+   line console 0
+     password pass
+     login
+     exec-timeout 0 0
+    line vty 0 14
+      password pass
+      login
+      exec-timeout 0 0
+   Int Gi 0/0/0
+     description FIBEROPTIC-TO-SWITCH
+     ip add 10.~~.~~.1 255.255.255.0
+	 no shutdown
+   Int Gi 0/0/1
+     description PLDT-ME-WAN
+	 ip add 200.0.0.~~ 255.255.255.0
+	 no shutdown
+   Int Loopback 0
+     description VIRTUALIP-FOR-ROUTING
+	 ip add ~~.0.0.1 255.255.255.255
+ end
+
+
+OPEN SHORTEST PATH FIRST/OSPF CONFIG.
+@EDGE:
+siib: sh ip int brief
+sirc: sh ip route connected
+@EDGE:
+config t
+router ospf 1
+router-id ~~.0.0.1
+network 200.0.0.0  0.0.0.255 area 0
+network 10.~~.~~.0  0.0.0.255 area 0
+network ~~.0.0.1  0.0.0.0 area 0
+Interface gi 0/0/0
+ ip ospf network point-to-point
+end
+
+@CoreBABA:
+config t
+router ospf 1
+router-id 10.~~.~~.4
+network 10.~~.1.0  0.0.0.255 area 0
+int gi 0/1
+ ip ospf network point-to-point
+end
+
+
+EXAM READY DAY1: NAT, NTP, DHCP, and SSH
+NAT: NETWORK ADDRESS TRANSLATION: BIGAY INTERNET SA MUNDO NI CISCO.
+config t
+ip route 0.0.0.0 0.0.0.0 200.0.0.1
+access-list 1 permit Any
+int gigabit 0/0/1
+ip nat outside
+int gigabit 0/0/0
+ip nat inside
+ip nat inside source list 1 interface gi 0/0/1 Overload
+NTP: NETWORK TIME PROTOCOL
+DHCP: DI AKO BOBO
+SSH: SECURE SHELL: CIA: confidentility,Integrity,Availablity
+CoreBABA:
+config t
+username admin privilege 15 secret pass
+ip domain-name rivanit.com
+crypto key generate rsa
+!i type mo 1024 WAG 512 na default kc di ako bobo
+ip ssh version 2
+
+
