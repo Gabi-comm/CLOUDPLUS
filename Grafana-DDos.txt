@@ -26,3 +26,9 @@ interface Dot11Radio1
  ssid Grafana-<M>
  no shutdown
 end
+
+
+
+show ip interface brief        # BVI1 10.m.1.200 up/up, both Dot11Radio up/up
+show dot11 associations        # phones joined to the Wi-Fi
+show ip dhcp binding           # the 10.m.1.1xx addresses they got
