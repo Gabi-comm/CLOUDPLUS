@@ -1,5 +1,6 @@
-TASK1: COLLAPSED BACKBONE: BASIC LAYER3 CONFIGURATION.
-!@@@ BASIC LAYER3 CONFIGURATION (CORETAAS)
+!!! COLLAPSED BACKBONE: BASIC LAYER3 CONFIGURATION.
+!!! BASIC LAYER3 CONFIGURATION (ctrl+ shift + v / right click to CORETAAS)
+
 config t
    hostname COREtaas-~~
    enable secret pass
@@ -24,8 +25,9 @@ config t
 	 description WIRELESS
 end
 
-!!! BASIC LAYER3 CONFIGURATION (COREBABA)
-!@@@LeafSwitchONLY
+!!! BASIC LAYER3 CONFIGURATION 
+!!! (ctrl+ shift + v / right click COREBABA)
+
 config t
    hostname COREbaba-~~
    enable secret pass
@@ -54,8 +56,9 @@ config t
 	 description WIRELESS
 end
 
-!!CREATING AND PLACING PORTS INSIDEAVLAN:
-( ctrl+ shift + v / right click to COREBABA SWITCH )
+!!! CREATING AND PLACING PORTS INSIDEAVLAN:
+!!! ( ctrl+ shift + v / right click to COREBABA SWITCH )
+
 config t
 vlan 1
    name DATA
@@ -67,11 +70,12 @@ Int Fa 0/2
 Int Fa 0/4
   switchport mode access
   switchport access vlan 10
+end
 
-WARNING: IF YOU SEE AMBER/ORANGE= NEEDS FIXING!!!
+!!! WARNING: IF YOU SEE AMBER/ORANGE= NEEDS FIXING!!!
+!!! Trunk Ports: switch to switch:
+!!! ( ctrl+ shift + v / right click to TAAS & BABA )
 
-Trunk Ports: switch to switch:
-TAAS/BABA:
 config t
 Int Range fa0/10-12
  ! shutdown
@@ -81,20 +85,21 @@ Int Range fa0/10-12
  do sh int trunk
 end
 
-CCNPSkillsNow: Etherchannel with LinkAggregationControlProtocol:
-WARNING: THREE CABLES IS BETTER THAN ONE!
-@taas/BABA:
+!!! CCNPSkillsNow: Etherchannel with LinkAggregationControlProtocol:
+!!! WARNING: THREE CABLES IS BETTER THAN ONE!
+!!! ( ctrl+ shift + v / right click to TAAS & BABA )
+
 config t
 Int Range fa0/10-12
  channel-group 1 mode active
  channel-protocol Lacp
- do sh etherchannel summary
- do sh int po1 | inc BW
+end
+sh etherchannel summary
+sh int po1 | inc BW
 
+!!! DHCP: DYNAMIC HOST CONFIGURATION PROTOCOL
+!!! ( ctrl+ shift + v / right click to COREBABA SWITCH )
 
-!DHCP: DYNAMIC HOST CONFIGURATION PROTOCOL
-!!!DAPAT 21 UNDER SCORE ANG NA EDIT MO  ( LINE 72 to 99 PASTE TO COREBABA SWITCH )
-!@@@LEAF SWITCH
 config t
 ip dhcp Excluded-add 10.~~.1.1 10.~~.1.100
 ip dhcp Excluded-add 10.~~.10.1 10.~~.10.100
@@ -110,11 +115,9 @@ ip dhcp pool WIFIDATA
    dns-server 10.~~.1.10
 end
 
+!!! PRIMARY EDGE ROUTER CONFIGURATION! owned by PLDT
+!!! EDGE ROUTE CONFIG
 
-TASK3***TASK3***TASK3***
-TASK3***TASK3***TASK3***
-PRIMARY EDGE ROUTER CONFIGURATION! owned by PLDT !!!
-!@@@EDGE ROUTE CONFIG
 config t
    hostname EDGE-~~
    enable secret pass
@@ -142,12 +145,15 @@ config t
 	 ip add ~~.0.0.1 255.255.255.255
  end
 
+!!! OPEN SHORTEST PATH FIRST/OSPF CONFIG.
+!!! EDGE:
+!!! troubleshooting
 
-OPEN SHORTEST PATH FIRST/OSPF CONFIG.
-@EDGE:
 siib: sh ip int brief
 sirc: sh ip route connected
-@EDGE:
+
+!!! EDGE
+
 config t
 router ospf 1
 router-id ~~.0.0.1
@@ -158,7 +164,8 @@ Interface gi 0/0/0
  ip ospf network point-to-point
 end
 
-@CoreBABA:
+!!! CoreBABA
+
 config t
 router ospf 1
 router-id 10.~~.~~.4
@@ -167,9 +174,8 @@ int gi 0/1
  ip ospf network point-to-point
 end
 
+!!! NAT: NETWORK ADDRESS TRANSLATION: BIGAY INTERNET SA MUNDO NI CISCO.
 
-DAY1: NAT, NTP, DHCP, and SSH
-NAT: NETWORK ADDRESS TRANSLATION: BIGAY INTERNET SA MUNDO NI CISCO.
 config t
 ip route 0.0.0.0 0.0.0.0 200.0.0.1
 access-list 1 permit Any
@@ -178,7 +184,6 @@ ip nat outside
 int gigabit 0/0/0
 ip nat inside
 ip nat inside source list 1 interface gi 0/0/1 Overload
-
 
 !!!optional!!!
 SSH: SECURE SHELL: CIA: confidentility,Integrity,Availablity
@@ -189,5 +194,4 @@ ip domain-name rivanit.com
 crypto key generate rsa
 !i type mo 1024 WAG 512 na default kc di ako bobo
 ip ssh version 2
-
 
