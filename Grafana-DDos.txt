@@ -1,16 +1,10 @@
+=====================================================================
+ PART A1 - ACCESS POINT
+=====================================================================
 
 configure terminal
-interface BVI1
- ip address 10.<M>.1.200 255.255.255.0
-exit
-ip dhcp excluded-address 10.<M>.1.1 10.<M>.1.99
-ip dhcp excluded-address 10.<M>.1.150 10.<M>.1.254
-ip dhcp pool PHONES
- network 10.<M>.1.0 255.255.255.0
- default-router 10.<M>.1.200
- dns-server 8.8.8.8
-exit
 dot11 ssid Grafana-<M>
+ vlan <M>
  authentication open
  authentication key-management wpa version 2
  wpa-psk ascii 0 C1sc0123
@@ -18,17 +12,229 @@ dot11 ssid Grafana-<M>
 exit
 interface Dot11Radio0
  encryption mode ciphers aes-ccm
+ encryption vlan <M> mode ciphers aes-ccm
  ssid Grafana-<M>
  no shutdown
 exit
+interface Dot11Radio0.<M>
+ encapsulation dot1q <M> native
+ bridge-group 1
+exit
 interface Dot11Radio1
  encryption mode ciphers aes-ccm
+ encryption vlan <M> mode ciphers aes-ccm
  ssid Grafana-<M>
  no shutdown
+exit
+interface Dot11Radio1.<M>
+ encapsulation dot1q <M> native
+ bridge-group 1
+exit
 end
+write memory
+
+--- Check on the AP ---
+show running-config | section dot11 ssid|interface Dot11Radio
+show ip interface brief        ! both Dot11Radio up/up
+show dot11 associations        ! phones joined to the Wi-Fi
+
+--- With the script instead (PowerShell, in ddos_lab_files) ---
+pip install netmiko
+ping 10.<M>.10.3
+python autowifi.py
 
 
+=====================================================================
+ PART A2 - VM CHECKS + DOCKER  (on the VM)
+=====================================================================
 
-show ip interface brief        # BVI1 10.m.1.200 up/up, both Dot11Radio up/up
-show dot11 associations        # phones joined to the Wi-Fi
-show ip dhcp binding           # the 10.m.1.1xx addresses they got
+ip -br a
+ping -c 2 8.8.8.8
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker $USER
+exit
+
+--- log in again, then ---
+docker --version && docker compose version
+sudo ss -tlnp | grep -E ':(3000|5000|5432|8080) '
+
+
+=====================================================================
+ PART B - APP
+=====================================================================
+
+--- PowerShell on the PC, in ddos_lab_files ---
+scp .\inventory-lab.tar.gz rivan@<nat-ip>:~
+
+--- On the VM ---
+cd ~ && tar xzf inventory-lab.tar.gz
+cd ~/inventory-lab
+docker compose up -d --build
+docker compose ps
+
+--- Test the API ---
+curl -s localhost:5000/api/items
+curl -s -X POST localhost:5000/api/items -H 'Content-Type: application/json' -d '{"name":"Access point","category":"network","quantity":3}'
+curl -s localhost:8080/api/items -H 'X-Client-Name: test' | head -c 100
+
+--- Test the ping logger ---
+ping -c 5 10.<M>.1.150
+docker compose exec db psql -U lab -d inventory -c "SELECT method, COALESCE(NULLIF(client_name,''), client_ip) AS caller, count(*) FROM requests GROUP BY 1, 2 ORDER BY 1;"
+
+
+=====================================================================
+ PART C1 - ADD GRAFANA
+=====================================================================
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+
+volumes:
+  dbdata:
+  grafana-data:
+
+--- Start it ---
+docker compose up -d grafana
+docker compose ps
+
+
+=====================================================================
+ PART C2/C3 - SIGN IN AND CONNECT THE DATABASE
+=====================================================================
+
+ Sign in: admin / admin, then new password C1sc0123
+
+ Connections > Data sources > Add data source > PostgreSQL
+   Name            Inventory DB   (tick Default)
+   Host URL        db:5432
+   Database name   inventory
+   Username        lab
+   Password        labpass
+   TLS/SSL Mode    disable
+   Version         15+
+ Save & test  ->  "Database Connection OK"
+
+
+=====================================================================
+ PART C4 - DASHBOARD PANELS 
+=====================================================================
+
+--- 1. Items  (Stat, Format: Table) ---
+SELECT count(*) AS items FROM items
+
+--- 2. Total quantity  (Stat, Format: Table) ---
+SELECT COALESCE(sum(quantity), 0) AS quantity FROM items
+
+--- 3. Requests / sec (last 1 min)  (Stat, Format: Table) ---
+---    Unit: requests/sec (rps). Thresholds: green, 20 orange, 50 red
+SELECT count(*)::float / 60 AS rps
+FROM requests
+WHERE ts > now() - interval '1 minute'
+
+--- 4. Rejected (429) last 1 min  (Stat, Format: Table) ---
+---    Thresholds: green, 1 red
+SELECT count(*) AS rejected
+FROM requests
+WHERE status = 429 AND ts > now() - interval '1 minute'
+
+--- 5. Requests per second by method  (Time series, Format: Time series) ---
+---    Unit: requests/sec (rps). Fill opacity 20, Stack series: Normal
+SELECT date_trunc('second', ts) AS time, method AS metric, count(*) AS value
+FROM requests
+WHERE $__timeFilter(ts)
+GROUP BY 1, 2
+ORDER BY 1
+
+--- 6. Response time (ms, avg & p95 per 5s)  (Time series, Format: Time series) ---
+---    Unit: milliseconds (ms)
+SELECT to_timestamp(floor(extract(epoch from ts) / 5) * 5) AS time, 'avg' AS metric, avg(duration_ms) AS value
+FROM requests
+WHERE $__timeFilter(ts) AND method <> 'PING'
+GROUP BY 1
+UNION ALL
+SELECT to_timestamp(floor(extract(epoch from ts) / 5) * 5) AS time, 'p95' AS metric,
+       percentile_cont(0.95) WITHIN GROUP (ORDER BY duration_ms) AS value
+FROM requests
+WHERE $__timeFilter(ts) AND method <> 'PING'
+GROUP BY 1
+ORDER BY 1
+
+--- 7. Quantity by category  (Bar chart, Format: Table) ---
+SELECT category, sum(quantity) AS quantity
+FROM items
+GROUP BY category
+ORDER BY category
+
+--- 8. Top callers (last 5 min)  (Table, Format: Table) ---
+SELECT COALESCE(NULLIF(client_name, ''), client_ip) AS caller,
+       count(*) AS requests,
+       sum((status >= 400)::int) AS errors
+FROM requests
+WHERE ts > now() - interval '5 minutes'
+GROUP BY 1
+ORDER BY requests DESC
+LIMIT 15
+
+--- 9. All items  (Table, Format: Table) ---
+SELECT id, name, category, quantity, created_at
+FROM items
+ORDER BY id DESC
+
+--- Your turn: Items per category  (Pie chart, Format: Table) ---
+SELECT category, count(*) AS items FROM items GROUP BY category ORDER BY category
+
+
+=====================================================================
+ PART D - THE DEMO 
+=====================================================================
+
+--- Once ---
+sudo apt-get install -y apache2-utils
+
+--- D2. HTTP flood (protection off) ---
+cd ~/inventory-lab
+bash loadtest.sh http://localhost:8080/api/items 3000 60
+
+--- D3. Ping flood (protection off) ---
+sudo ping -f -c 5000 10.<M>.1.150
+
+--- D4. HTTP defence: rate limit in nginx ---
+---     in phone/default.conf remove the # in front of:
+---         limit_req zone=perip burst=10 nodelay;
+nano phone/default.conf
+docker compose restart phone
+bash loadtest.sh http://localhost:8080/api/items 3000 60
+
+--- D4. Ping defence: firewall, max 5 pings/s per address ---
+sudo iptables -I INPUT -p icmp --icmp-type echo-request -m hashlimit --hashlimit-name ping --hashlimit-mode srcip --hashlimit-above 5/second --hashlimit-burst 10 -j DROP
+sudo ping -f -c 5000 10.<M>.1.150
+
+--- D5. Reset ---
+sudo iptables -D INPUT -p icmp --icmp-type echo-request -m hashlimit --hashlimit-name ping --hashlimit-mode srcip --hashlimit-above 5/second --hashlimit-burst 10 -j DROP
+nano phone/default.conf
+docker compose restart phone
+docker compose exec db psql -U lab -d inventory -c "TRUNCATE requests;"
+
+
+=====================================================================
+ DAILY USE  (in ~/inventory-lab)
+=====================================================================
+
+docker compose down
+docker compose up -d
+docker compose ps
+docker compose logs <name>
+docker compose restart phone
+docker compose restart grafana
+docker compose exec db psql -U lab -d inventory
+docker compose exec grafana grafana cli admin reset-admin-password C1sc0123
+
