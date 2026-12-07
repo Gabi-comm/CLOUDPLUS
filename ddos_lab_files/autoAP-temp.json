@@ -1,0 +1,20 @@
+{
+    "monitor": m,
+
+    "aironetInfo": {
+        "device_type": "cisco_ios_telnet",
+        "host": "10.<M>.10.3",
+        "username": "admin",
+        "password": "pass",
+        "secret": "pass"
+    },
+
+    "aironetConfig": {
+        "ssid": "Grafana-<M>",
+        "authentication": "open",
+        "key-man": "wpa version 2",
+        "wifi-pass": "C1sc0123",
+        "encr-mod": "aes-ccm",
+        "radios": ["Dot11Radio0", "Dot11Radio1"]
+    }
+}
