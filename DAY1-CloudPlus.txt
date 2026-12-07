@@ -1,5 +1,6 @@
-TASK1: COLLAPSED BACKBONE: BASIC LAYER3 CONFIGURATION.
-!@@@CORE SWITCH SA TAAS
+!!! COLLAPSED BACKBONE: BASIC LAYER3 CONFIGURATION.
+!!! BASIC LAYER3 CONFIGURATION (ctrl+ shift + v / right click to CORETAAS)
+
 config t
    hostname COREtaas-~~
    enable secret pass
@@ -18,10 +19,15 @@ config t
      no shutdown
 	 ip add 10.~~.1.2 255.255.255.0
 	 description MGMTDATA
+   Int Vlan 10
+     no shutdown
+	 ip add 10.~~.10.2 255.255.255.0
+	 description WIRELESS
 end
 
-!!!DAPAT 7 UNDER~~SCORE ANG NA EDIT MO  ( LINE 34 to 68 PASTE TO COREBABA SWITCH )
-!@@@LeafSwitchONLY
+!!! BASIC LAYER3 CONFIGURATION 
+!!! (ctrl+ shift + v / right click COREBABA)
+
 config t
    hostname COREbaba-~~
    enable secret pass
@@ -44,12 +50,32 @@ config t
      no shutdown
 	 ip add 10.~~.1.4 255.255.255.0
 	 description MGMTDATA
+   Int Vlan 10
+     no shutdown
+	 ip add 10.~~.10.4 255.255.255.0
+	 description WIRELESS
 end
 
-WARNING: IF YOU SEE AMBER/ORANGE= NEEDS FIXING!!!
+!!! CREATING AND PLACING PORTS INSIDEAVLAN:
+!!! ( ctrl+ shift + v / right click to COREBABA SWITCH )
 
-Trunk Ports: switch to switch:
-TAAS/BABA:
+config t
+vlan 1
+   name DATA
+vlan 10
+   name WIFIVLAN
+Int Fa 0/2
+  switchport mode access
+  switchport access vlan 10  
+Int Fa 0/4
+  switchport mode access
+  switchport access vlan 10
+end
+
+!!! WARNING: IF YOU SEE AMBER/ORANGE= NEEDS FIXING!!!
+!!! Trunk Ports: switch to switch:
+!!! ( ctrl+ shift + v / right click to TAAS & BABA )
+
 config t
 Int Range fa0/10-12
  ! shutdown
@@ -59,34 +85,39 @@ Int Range fa0/10-12
  do sh int trunk
 end
 
-CCNPSkillsNow: Etherchannel with LinkAggregationControlProtocol:
-WARNING: THREE CABLES IS BETTER THAN ONE!
-@taas/BABA:
+!!! CCNPSkillsNow: Etherchannel with LinkAggregationControlProtocol:
+!!! WARNING: THREE CABLES IS BETTER THAN ONE!
+!!! ( ctrl+ shift + v / right click to TAAS & BABA )
+
 config t
 Int Range fa0/10-12
  channel-group 1 mode active
  channel-protocol Lacp
- do sh etherchannel summary
- do sh int po1 | inc BW
+end
+sh etherchannel summary
+sh int po1 | inc BW
 
+!!! DHCP: DYNAMIC HOST CONFIGURATION PROTOCOL
+!!! ( ctrl+ shift + v / right click to COREBABA SWITCH )
 
-!DHCP: DYNAMIC HOST CONFIGURATION PROTOCOL
-!!!DAPAT 21 UNDER SCORE ANG NA EDIT MO  ( LINE 72 to 99 PASTE TO COREBABA SWITCH )
-!@@@LEAF SWITCH
 config t
 ip dhcp Excluded-add 10.~~.1.1 10.~~.1.100
+ip dhcp Excluded-add 10.~~.10.1 10.~~.10.100
 ip dhcp pool MGMTDATA
    network 10.~~.1.0 255.255.255.0
    default-router 10.~~.1.4
    domain-name MGMTDATA.COM
    dns-server 10.~~.1.10
+ip dhcp pool WIFIDATA
+   network 10.~~.10.0 255.255.255.0
+   default-router 10.~~.10.4
+   domain-name WIFIDATA.COM
+   dns-server 10.~~.1.10
 end
 
+!!! PRIMARY EDGE ROUTER CONFIGURATION! owned by PLDT
+!!! EDGE ROUTE CONFIG
 
-TASK3***TASK3***TASK3***
-TASK3***TASK3***TASK3***
-PRIMARY EDGE ROUTER CONFIGURATION! owned by PLDT !!!
-!@@@EDGE ROUTE CONFIG
 config t
    hostname EDGE-~~
    enable secret pass
@@ -114,12 +145,15 @@ config t
 	 ip add ~~.0.0.1 255.255.255.255
  end
 
+!!! OPEN SHORTEST PATH FIRST/OSPF CONFIG.
+!!! EDGE:
+!!! troubleshooting
 
-OPEN SHORTEST PATH FIRST/OSPF CONFIG.
-@EDGE:
 siib: sh ip int brief
 sirc: sh ip route connected
-@EDGE:
+
+!!! EDGE
+
 config t
 router ospf 1
 router-id ~~.0.0.1
@@ -130,18 +164,18 @@ Interface gi 0/0/0
  ip ospf network point-to-point
 end
 
-@CoreBABA:
+!!! CoreBABA
+
 config t
 router ospf 1
 router-id 10.~~.~~.4
-network 10.~~.1.0  0.0.0.255 area 0
+network 10.~~.0.0  0.0.0.255 area 0
 int gi 0/1
  ip ospf network point-to-point
 end
 
+!!! NAT: NETWORK ADDRESS TRANSLATION: BIGAY INTERNET SA MUNDO NI CISCO.
 
-EXAM READY DAY1: NAT, NTP, DHCP, and SSH
-NAT: NETWORK ADDRESS TRANSLATION: BIGAY INTERNET SA MUNDO NI CISCO.
 config t
 ip route 0.0.0.0 0.0.0.0 200.0.0.1
 access-list 1 permit Any
@@ -150,8 +184,8 @@ ip nat outside
 int gigabit 0/0/0
 ip nat inside
 ip nat inside source list 1 interface gi 0/0/1 Overload
-NTP: NETWORK TIME PROTOCOL
-DHCP: DI AKO BOBO
+
+!!!optional!!!
 SSH: SECURE SHELL: CIA: confidentility,Integrity,Availablity
 CoreBABA:
 config t
