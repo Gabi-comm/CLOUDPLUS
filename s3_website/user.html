@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shop · For Sale!</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/auth.js"></script>
+  <script>Auth.guard("any");</script>
+</head>
+<body>
+  <header class="nav">
+    <a class="brand" href="index.html" aria-label="Home"><img src="rivan-logo.png" alt="Rivan Security Inc Academy" width="44" height="44"></a>
+    <nav>
+      <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a class="active" href="user.html">Shop</a></li>
+        <li data-admin-only hidden><a class="admin-link" href="admin.html">Admin</a></li>
+        <li><a href="index.html" data-signout>Sign out</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <h1 class="page-title">The Shop</h1>
+    <p class="page-sub">Three collections, all for sale. Use the arrows or dots to slide through each one.</p>
+
+    <!-- ===== Section W: Weapons ===== -->
+    <section class="section" id="w">
+      <div class="section-head">
+        <h2><span class="letter">W</span>Weapons</h2>
+        <span class="count">3 items</span>
+      </div>
+      <div class="carousel">
+        <input type="radio" name="w" id="w-1" checked aria-label="Weapon slide 1">
+        <input type="radio" name="w" id="w-2" aria-label="Weapon slide 2">
+        <input type="radio" name="w" id="w-3" aria-label="Weapon slide 3">
+        <div class="track">
+          <figure class="slide"><img class="blur" src="UI-cloud/w1.jpg" alt=""><img class="main" src="UI-cloud/w1.jpg" alt="Weapon 1"><figcaption>W-01 <span class="price">For sale</span></figcaption></figure>
+          <figure class="slide"><img class="blur" src="UI-cloud/w2.png" alt=""><img class="main" src="UI-cloud/w2.png" alt="Weapon 2"><figcaption>W-02 <span class="price">For sale</span></figcaption></figure>
+          <figure class="slide"><img class="blur" src="UI-cloud/w3.jpg" alt=""><img class="main" src="UI-cloud/w3.jpg" alt="Weapon 3"><figcaption>W-03 <span class="price">For sale</span></figcaption></figure>
+        </div>
+        <div class="arrows">
+          <label class="prev a1" for="w-3" aria-label="Previous">&#8249;</label><label class="next a1" for="w-2" aria-label="Next">&#8250;</label>
+          <label class="prev a2" for="w-1" aria-label="Previous">&#8249;</label><label class="next a2" for="w-3" aria-label="Next">&#8250;</label>
+          <label class="prev a3" for="w-2" aria-label="Previous">&#8249;</label><label class="next a3" for="w-1" aria-label="Next">&#8250;</label>
+        </div>
+        <div class="dots">
+          <label for="w-1"></label><label for="w-2"></label><label for="w-3"></label>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Section P: People ===== -->
+    <section class="section" id="p">
+      <div class="section-head">
+        <h2><span class="letter">P</span>Kidnapped</h2>
+        <span class="count">5 items</span>
+      </div>
+      <div class="carousel">
+        <input type="radio" name="p" id="p-1" checked aria-label="People slide 1">
+        <input type="radio" name="p" id="p-2" aria-label="People slide 2">
+        <input type="radio" name="p" id="p-3" aria-label="People slide 3">
+        <input type="radio" name="p" id="p-4" aria-label="People slide 4">
+        <input type="radio" name="p" id="p-5" aria-label="People slide 5">
+        <div class="track">
+          <figure class="slide"><img class="blur" src="UI-cloud/p1.jpg" alt=""><img class="main" src="UI-cloud/p1.jpg" alt="Person 1"><figcaption>P-01 <span class="price">For sale</span></figcaption></figure>
+          <figure class="slide"><img class="blur" src="UI-cloud/p2.jpg" alt=""><img class="main" src="UI-cloud/p2.jpg" alt="Person 2"><figcaption>P-02 <span class="price">For sale</span></figcaption></figure>
+          <figure class="slide"><img class="blur" src="UI-cloud/p3.jpg" alt=""><img class="main" src="UI-cloud/p3.jpg" alt="Person 3"><figcaption>P-03 <span class="price">For sale</span></figcaption></figure>
+          <figure class="slide"><img class="blur" src="UI-cloud/p4.jpg" alt=""><img class="main" src="UI-cloud/p4.jpg" alt="Person 4"><figcaption>P-04 <span class="price">For sale</span></figcaption></figure>
+          <figure class="slide"><img class="blur" src="UI-cloud/p5.jpg" alt=""><img class="main" src="UI-cloud/p5.jpg" alt="Person 5"><figcaption>P-05 <span class="price">For sale</span></figcaption></figure>
+        </div>
+        <div class="arrows">
+          <label class="prev a1" for="p-5" aria-label="Previous">&#8249;</label><label class="next a1" for="p-2" aria-label="Next">&#8250;</label>
+          <label class="prev a2" for="p-1" aria-label="Previous">&#8249;</label><label class="next a2" for="p-3" aria-label="Next">&#8250;</label>
+          <label class="prev a3" for="p-2" aria-label="Previous">&#8249;</label><label class="next a3" for="p-4" aria-label="Next">&#8250;</label>
+          <label class="prev a4" for="p-3" aria-label="Previous">&#8249;</label><label class="next a4" for="p-5" aria-label="Next">&#8250;</label>
+          <label class="prev a5" for="p-4" aria-label="Previous">&#8249;</label><label class="next a5" for="p-1" aria-label="Next">&#8250;</label>
+        </div>
+        <div class="dots">
+          <label for="p-1"></label><label for="p-2"></label><label for="p-3"></label><label for="p-4"></label><label for="p-5"></label>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Section C (rename the title text below) ===== -->
+    <section class="section" id="c">
+      <div class="section-head">
+        <h2><span class="letter">C</span>Drugs</h2>
+        <span class="count">3 items</span>
+      </div>
+      <div class="carousel">
+        <input type="radio" name="c" id="c-1" checked aria-label="C slide 1">
+        <input type="radio" name="c" id="c-2" aria-label="C slide 2">
+        <input type="radio" name="c" id="c-3" aria-label="C slide 3">
+        <div class="track">
+          <figure class="slide"><img class="blur" src="UI-cloud/c1.jpg" alt=""><img class="main" src="UI-cloud/c1.jpg" alt="C item 1"><figcaption>C-01 <span class="price">For sale</span></figcaption></figure>
+          <figure class="slide"><img class="blur" src="UI-cloud/c2.jpg" alt=""><img class="main" src="UI-cloud/c2.jpg" alt="C item 2"><figcaption>C-02 <span class="price">For sale</span></figcaption></figure>
+          <figure class="slide"><img class="blur" src="UI-cloud/c3.jpeg" alt=""><img class="main" src="UI-cloud/c3.jpeg" alt="C item 3"><figcaption>C-03 <span class="price">For sale</span></figcaption></figure>
+        </div>
+        <div class="arrows">
+          <label class="prev a1" for="c-3" aria-label="Previous">&#8249;</label><label class="next a1" for="c-2" aria-label="Next">&#8250;</label>
+          <label class="prev a2" for="c-1" aria-label="Previous">&#8249;</label><label class="next a2" for="c-3" aria-label="Next">&#8250;</label>
+          <label class="prev a3" for="c-2" aria-label="Previous">&#8249;</label><label class="next a3" for="c-1" aria-label="Next">&#8250;</label>
+        </div>
+        <div class="dots">
+          <label for="c-1"></label><label for="c-2"></label><label for="c-3"></label>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">Signed in as <span data-who>Buyer</span> · <a href="index.html" data-signout>Sign out</a></footer>
+</body>
+</html>

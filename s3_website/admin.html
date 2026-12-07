@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin · For Sale!</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/auth.js"></script>
+  <script>Auth.guard("admin");</script>
+</head>
+<body>
+  <header class="nav">
+    <a class="brand" href="index.html" aria-label="Home"><img src="rivan-logo.png" alt="Rivan Security Inc Academy" width="44" height="44"></a>
+    <nav>
+      <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="user.html">Shop</a></li>
+        <li><a class="admin-link active" href="admin.html">Admin</a></li>
+        <li><a href="index.html" data-signout>Sign out</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <h1 class="page-title">Role Manager</h1>
+    <p class="page-sub">Flip a switch to change someone's role. <a href="user.html">Back to shop &rarr;</a></p>
+
+    <div class="stats">
+      <div class="stat"><b>6</b><span>Total accounts</span></div>
+      <div class="stat"><b>11</b><span>Items for sale</span></div>
+      <div class="stat"><b>3</b><span>Collections</span></div>
+    </div>
+
+    <div class="legend">
+      <span><span class="chip static-buyer"></span>Buyer = Users (shop access)</span>
+      <span><span class="chip static-admin"></span>Admin = Admin (manages roles)</span>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Account</th><th>Joined</th><th>Role</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><div class="user"><span class="avatar">AR</span><div>Ana Reyes<small>ana@example.com</small></div></div></td>
+            <td>Jan 12, 2026</td>
+            <td><div class="role-cell"><input class="role-toggle" type="checkbox" id="r1" checked><label class="switch" for="r1" aria-label="Ana Reyes is admin"></label><span class="chip role-chip"></span></div></td>
+          </tr>
+          <tr>
+            <td><div class="user"><span class="avatar">MS</span><div>Marco Santos<small>marco@example.com</small></div></div></td>
+            <td>Feb 3, 2026</td>
+            <td><div class="role-cell"><input class="role-toggle" type="checkbox" id="r2"><label class="switch" for="r2" aria-label="Marco Santos is admin"></label><span class="chip role-chip"></span></div></td>
+          </tr>
+          <tr>
+            <td><div class="user"><span class="avatar">LC</span><div>Lia Cruz<small>lia@example.com</small></div></div></td>
+            <td>Mar 21, 2026</td>
+            <td><div class="role-cell"><input class="role-toggle" type="checkbox" id="r3"><label class="switch" for="r3" aria-label="Lia Cruz is admin"></label><span class="chip role-chip"></span></div></td>
+          </tr>
+          <tr>
+            <td><div class="user"><span class="avatar">JT</span><div>Jon Tan<small>jon@example.com</small></div></div></td>
+            <td>May 9, 2026</td>
+            <td><div class="role-cell"><input class="role-toggle" type="checkbox" id="r4"><label class="switch" for="r4" aria-label="Jon Tan is admin"></label><span class="chip role-chip"></span></div></td>
+          </tr>
+          <tr>
+            <td><div class="user"><span class="avatar">KV</span><div>Kim Villa<small>kim@example.com</small></div></div></td>
+            <td>Aug 30, 2026</td>
+            <td><div class="role-cell"><input class="role-toggle" type="checkbox" id="r5" checked><label class="switch" for="r5" aria-label="Kim Villa is admin"></label><span class="chip role-chip"></span></div></td>
+          </tr>
+          <tr>
+            <td><div class="user"><span class="avatar">PD</span><div>Paolo Diaz<small>paolo@example.com</small></div></div></td>
+            <td>Nov 18, 2026</td>
+            <td><div class="role-cell"><input class="role-toggle" type="checkbox" id="r6"><label class="switch" for="r6" aria-label="Paolo Diaz is admin"></label><span class="chip role-chip"></span></div></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">This is an HTML/CSS-only demo: switches change on screen but reset when the page reloads.</p>
+  </main>
+
+  <footer class="footer">Signed in as <span data-who>Admin</span> · <a href="index.html" data-signout>Sign out</a></footer>
+</body>
+</html>

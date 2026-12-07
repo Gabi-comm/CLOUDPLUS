@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign Up · For Sale!</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/auth.js"></script>
+  <script>Auth.redirectIfSignedIn();</script>
+</head>
+<body>
+  <header class="nav">
+    <a class="brand" href="index.html" aria-label="Home"><img src="rivan-logo.png" alt="Rivan Security Inc Academy" width="44" height="44"></a>
+    <nav>
+      <ul>
+        <li><a href="signin.html">Sign In</a></li>
+        <li><a class="active" href="signup.html">Sign Up</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="auth">
+    <aside class="auth-art" aria-hidden="true">
+      <div class="art-copy">
+        <h2>Grab it <em>first.</em></h2>
+        <p>Make a free buyer account and see every collection.</p>
+      </div>
+      <div class="vmarquee">
+        <div class="vcol">
+          <img src="UI-cloud/c2.jpg" alt=""><img src="UI-cloud/w3.jpg" alt=""><img src="UI-cloud/c1.jpg" alt=""><img src="UI-cloud/w2.png" alt="">
+          <img src="UI-cloud/c2.jpg" alt=""><img src="UI-cloud/w3.jpg" alt=""><img src="UI-cloud/c1.jpg" alt=""><img src="UI-cloud/w2.png" alt="">
+        </div>
+        <div class="vcol down">
+          <img src="UI-cloud/w1.jpg" alt=""><img src="UI-cloud/c3.jpeg" alt=""><img src="UI-cloud/w2.png" alt=""><img src="UI-cloud/c1.jpg" alt="">
+          <img src="UI-cloud/w1.jpg" alt=""><img src="UI-cloud/c3.jpeg" alt=""><img src="UI-cloud/w2.png" alt=""><img src="UI-cloud/c1.jpg" alt="">
+        </div>
+      </div>
+    </aside>
+
+    <section class="auth-form">
+      <form class="card" id="signup-form" action="signup.html" method="get">
+        <h1>Create account</h1>
+        <p class="hint">New accounts start as <strong>Buyer</strong>.</p>
+        <p class="form-error" id="signup-error" role="alert" hidden>The passwords don't match.</p>
+        <div class="field">
+          <label for="name">Full name</label>
+          <input id="name" name="fullname" type="text" placeholder="Juan dela Cruz" autocomplete="name" required>
+        </div>
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" placeholder="you@example.com" autocomplete="email" required>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" placeholder="At least 6 characters" autocomplete="new-password" required minlength="6">
+        </div>
+        <div class="field">
+          <label for="confirm">Confirm password</label>
+          <input id="confirm" name="confirm" type="password" placeholder="Type it again" autocomplete="new-password" required minlength="6">
+        </div>
+        <div class="row">
+          <label><input type="checkbox" required> I agree to the terms</label>
+        </div>
+        <button class="btn btn-pink btn-block" type="submit">Create account</button>
+        <p class="switch-line">Already a buyer? <a href="signin.html">Sign in</a></p>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

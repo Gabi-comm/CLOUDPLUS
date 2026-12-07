@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign In · For Sale!</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/auth.js"></script>
+  <script>Auth.redirectIfSignedIn();</script>
+</head>
+<body>
+  <header class="nav">
+    <a class="brand" href="index.html" aria-label="Home"><img src="rivan-logo.png" alt="Rivan Security Inc Academy" width="44" height="44"></a>
+    <nav>
+      <ul>
+        <li><a class="active" href="signin.html">Sign In</a></li>
+        <li><a href="signup.html">Sign Up</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="auth">
+    <aside class="auth-art" aria-hidden="true">
+      <div class="art-copy">
+        <h2>Welcome <em>back.</em></h2>
+        <p>The deals didn't wait, but they're still here.</p>
+      </div>
+      <div class="vmarquee">
+        <div class="vcol">
+          <img src="UI-cloud/w1.jpg" alt=""><img src="UI-cloud/c1.jpg" alt=""><img src="UI-cloud/w3.jpg" alt=""><img src="UI-cloud/c3.jpeg" alt="">
+          <img src="UI-cloud/w1.jpg" alt=""><img src="UI-cloud/c1.jpg" alt=""><img src="UI-cloud/w3.jpg" alt=""><img src="UI-cloud/c3.jpeg" alt="">
+        </div>
+        <div class="vcol down">
+          <img src="UI-cloud/c2.jpg" alt=""><img src="UI-cloud/w2.png" alt=""><img src="UI-cloud/c3.jpeg" alt=""><img src="UI-cloud/w1.jpg" alt="">
+          <img src="UI-cloud/c2.jpg" alt=""><img src="UI-cloud/w2.png" alt=""><img src="UI-cloud/c3.jpeg" alt=""><img src="UI-cloud/w1.jpg" alt="">
+        </div>
+      </div>
+    </aside>
+
+    <section class="auth-form">
+      <form class="card" id="signin-form" action="signin.html" method="get" novalidate>
+        <h1>Sign in</h1>
+        <p class="hint">Use your account to keep shopping.</p>
+        <p class="form-error" id="signin-error" role="alert" hidden>Your email or password is incorrect.</p>
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" placeholder="you@example.com" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" placeholder="••••••••" autocomplete="current-password" required>
+        </div>
+        <div class="row">
+          <label><input type="checkbox"> Remember me</label>
+          <a href="signup.html">Forgot password?</a>
+        </div>
+        <button class="btn btn-pink btn-block" type="submit">Sign in</button>
+        <p class="switch-line">New here? <a href="signup.html">Create an account</a></p>
+      </form>
+    </section>
+  </main>
+</body>
+</html>
