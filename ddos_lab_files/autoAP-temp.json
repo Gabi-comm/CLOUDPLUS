@@ -15,6 +15,7 @@
         "key-man": "wpa version 2",
         "wifi-pass": "C1sc0123",
         "encr-mod": "aes-ccm",
-        "radios": ["Dot11Radio0", "Dot11Radio1"]
+        "radios": ["Dot11Radio0", "Dot11Radio1"],
+        "vlan": "m"
     }
 }
