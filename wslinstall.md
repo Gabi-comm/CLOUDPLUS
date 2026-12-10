@@ -109,7 +109,7 @@ then `C:\> wsl --shutdown` and open WSL again. A VPN on Windows is the usual cau
 Windows drives are mounted under `/mnt`:
 
 ```
-$ ls /mnt/c/Users/Gab/Documents/GitHub/CLOUDPLUS/web
+$ ls /mnt/c/Users/(administrator)/Documents/GitHub/CLOUDPLUS/web
 ```
 
 You should see `sample.html` and `login.html`.
@@ -120,7 +120,7 @@ Create `C:\Users\Gab\.wslconfig` (in Windows, e.g. with Notepad):
 
 ```ini
 [wsl2]
-memory=6GB
+memory=8GB
 processors=4
 ```
 
