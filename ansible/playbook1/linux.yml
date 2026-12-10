@@ -1,0 +1,111 @@
+---
+# PLAYBOOK 1 / step 4 - linux.yml
+# Auto-configures the Linux inside each container (the distro itself came
+# from the rootfs tar.gz in step 3, which replaces the ISO).
+- name: "Step 4 - Configure Linux in each container"
+  hosts: lab
+  gather_facts: false
+
+  tasks:
+    - name: Install base tools (apt distros)
+      community.docker.docker_container_exec:
+        container: "{{ item.container }}"
+        argv:
+          - /bin/sh
+          - -c
+          - >-
+            export DEBIAN_FRONTEND=noninteractive &&
+            apt-get update -qq &&
+            apt-get install -y -qq --no-install-recommends
+            curl ca-certificates tzdata procps iproute2 iputils-ping nano &&
+            rm -rf /var/lib/apt/lists/*
+      loop: "{{ distros | selectattr('pkg', 'eq', 'apt') | list }}"
+      loop_control:
+        label: "{{ item.container }}"
+      changed_when: false
+
+    - name: Install base tools (dnf distros)
+      community.docker.docker_container_exec:
+        container: "{{ item.container }}"
+        argv:
+          - /bin/sh
+          - -c
+          - >-
+            dnf -y -q install --allowerasing
+            curl ca-certificates tzdata procps-ng iproute iputils nano shadow-utils &&
+            dnf clean all
+      loop: "{{ distros | selectattr('pkg', 'eq', 'dnf') | list }}"
+      loop_control:
+        label: "{{ item.container }}"
+      changed_when: false
+
+    - name: Set the timezone
+      community.docker.docker_container_exec:
+        container: "{{ item.container }}"
+        argv:
+          - /bin/sh
+          - -c
+          - "ln -sf /usr/share/zoneinfo/{{ timezone }} /etc/localtime && echo {{ timezone }} > /etc/timezone"
+      loop: "{{ distros }}"
+      loop_control:
+        label: "{{ item.container }}"
+      changed_when: false
+
+    - name: Create a non-root 'app' user
+      community.docker.docker_container_exec:
+        container: "{{ item.container }}"
+        argv: [/bin/sh, -c, "id app >/dev/null 2>&1 || useradd -m -s /bin/bash app"]
+      loop: "{{ distros }}"
+      loop_control:
+        label: "{{ item.container }}"
+      changed_when: false
+
+    - name: Write a login banner with the container's name and IP
+      community.docker.docker_container_exec:
+        container: "{{ item.container }}"
+        argv:
+          - /bin/sh
+          - -c
+          - >-
+            printf 'CloudPlus lab\nContainer: %s\nIP: %s\nOS: %s\n'
+            '{{ item.container }}' '{{ item.ip }}'
+            "$(. /etc/os-release && echo $PRETTY_NAME)" > /etc/motd
+      loop: "{{ distros }}"
+      loop_control:
+        label: "{{ item.container }}"
+      changed_when: false
+
+    - name: Check each container's IP and internet access
+      community.docker.docker_container_exec:
+        container: "{{ item.container }}"
+        argv:
+          - /bin/sh
+          - -c
+          - >-
+            ip -4 -o addr show eth0 | awk '{print $4}' &&
+            curl -s -o /dev/null -w 'internet HTTP %{http_code}\n' --max-time 15 https://example.com
+      loop: "{{ distros }}"
+      loop_control:
+        label: "{{ item.container }}"
+      register: net_check
+      changed_when: false
+      failed_when: >-
+        net_check.rc != 0 or
+        (item.ip ~ '/') not in net_check.stdout
+
+    - name: Read each OS name
+      community.docker.docker_container_exec:
+        container: "{{ item.container }}"
+        argv: [/bin/sh, -c, ". /etc/os-release && echo $PRETTY_NAME"]
+      loop: "{{ distros }}"
+      loop_control:
+        label: "{{ item.container }}"
+      register: osrel
+      changed_when: false
+
+    - name: Summary
+      ansible.builtin.debug:
+        msg: "{{ item.item.container }} ({{ item.item.ip }}): {{ item.stdout }}"
+      loop: "{{ osrel.results }}"
+      loop_control:
+        label: "{{ item.item.container }}"

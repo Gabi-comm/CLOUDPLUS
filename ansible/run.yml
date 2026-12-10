@@ -1,0 +1,27 @@
+---
+# PLAYBOOK 2 - run.yml
+# Runs every file of Playbook 1 in order. One command builds the whole lab:
+#
+#   ansible-playbook run.yml -K
+#
+# Start from a later step with tags, e.g.:  ansible-playbook run.yml -K --tags web
+- name: Playbook 2 - CloudPlus Docker lab
+  hosts: lab
+  gather_facts: false
+  become: false
+  tasks:
+    - name: Starting the lab build
+      ansible.builtin.debug:
+        msg: "requirement -> install -> dockerlaunch -> linux -> web"
+      tags: always
+
+- import_playbook: playbook1/requirement.yml
+  tags: [requirement]
+- import_playbook: playbook1/install.yml
+  tags: [install]
+- import_playbook: playbook1/dockerlaunch.yml
+  tags: [dockerlaunch]
+- import_playbook: playbook1/linux.yml
+  tags: [linux]
+- import_playbook: playbook1/web.yml
+  tags: [web]

@@ -1,0 +1,7 @@
+---
+# Install with:  ansible-galaxy collection install -r requirements.yml
+collections:
+  - name: community.docker
+    version: ">=3.8.0"   # docker_image_pull / docker_image_build / docker_container_copy_into
+  - name: community.general
+  - name: ansible.posix

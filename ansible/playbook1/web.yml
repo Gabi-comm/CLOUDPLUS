@@ -1,0 +1,91 @@
+---
+# PLAYBOOK 1 / step 5 - web.yml
+# Copies sample.html + login.html (top level of CLOUDPLUS\web only) into every
+# container and serves them with nginx on each container's own IP.
+# Re-run this file after you edit the HTML to push the changes.
+- name: "Step 5 - Web content on every container IP"
+  hosts: lab
+  gather_facts: false
+
+  tasks:
+    - name: Make the webroot in each container
+      community.docker.docker_container_exec:
+        container: "{{ item.container }}"
+        argv: [mkdir, -p, "{{ web_root }}"]
+      loop: "{{ distros }}"
+      loop_control:
+        label: "{{ item.container }}"
+      changed_when: false
+
+    - name: Copy the HTML files into each container
+      community.docker.docker_container_copy_into:
+        container: "{{ item.0.container }}"
+        path: "{{ web_src }}/{{ item.1 }}"
+        container_path: "{{ web_root }}/{{ item.1 }}"
+        mode: "0644"
+      loop: "{{ distros | product(web_files) | list }}"
+      loop_control:
+        label: "{{ item.0.container }}: {{ item.1 }}"
+
+    - name: Render an nginx config per container
+      ansible.builtin.template:
+        src: "{{ project_root }}/templates/nginx.conf.j2"
+        dest: "{{ build_dir }}/{{ item.name }}/nginx.conf"
+        mode: "0644"
+      loop: "{{ distros }}"
+      loop_control:
+        label: "{{ item.container }}"
+
+    - name: Install the nginx config
+      community.docker.docker_container_copy_into:
+        container: "{{ item.container }}"
+        path: "{{ build_dir }}/{{ item.name }}/nginx.conf"
+        container_path: /etc/nginx/nginx.conf
+        mode: "0644"
+      loop: "{{ distros }}"
+      loop_control:
+        label: "{{ item.container }}"
+      register: nginx_conf
+
+    - name: Test and reload nginx where the config changed
+      community.docker.docker_container_exec:
+        container: "{{ item.item.container }}"
+        argv: [/bin/sh, -c, "nginx -t && nginx -s reload"]
+      loop: "{{ nginx_conf.results }}"
+      loop_control:
+        label: "{{ item.item.container }}"
+      when: item.changed
+
+    # ---- Smoke test: every page on every container IP + its host port ----
+    - name: Request each page by container IP
+      ansible.builtin.uri:
+        url: "http://{{ item.0.ip }}/{{ item.1 }}"
+        status_code: 200
+        timeout: 10
+      loop: "{{ distros | product(web_files) | list }}"
+      loop_control:
+        label: "http://{{ item.0.ip }}/{{ item.1 }}"
+      register: by_ip
+      retries: 5
+      delay: 2
+      until: by_ip.status == 200
+
+    - name: Request the index by localhost port (what Windows uses)
+      ansible.builtin.uri:
+        url: "http://localhost:{{ item.host_port }}/"
+        status_code: 200
+        timeout: 10
+        return_content: false
+      loop: "{{ distros }}"
+      loop_control:
+        label: "http://localhost:{{ item.host_port }}/"
+
+    - name: Where to open the sites
+      ansible.builtin.debug:
+        msg:
+          - "{{ item.container }} ({{ item.name }})"
+          - "  WSL / Windows with route: http://{{ item.ip }}/  and  http://{{ item.ip }}/login.html"
+          - "  Windows browser:          http://localhost:{{ item.host_port }}/"
+      loop: "{{ distros }}"
+      loop_control:
+        label: "{{ item.container }}"

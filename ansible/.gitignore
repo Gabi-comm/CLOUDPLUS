@@ -1,0 +1,5 @@
+# Downloaded / exported rootfs tarballs (hundreds of MB each)
+images/
+# Rendered Dockerfiles and nginx configs
+build/
+*.retry

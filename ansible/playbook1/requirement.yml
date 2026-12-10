@@ -1,0 +1,122 @@
+---
+# PLAYBOOK 1 / step 1 - requirement.yml
+# Checks the WSL2 machine, sets up internet access for Docker's public
+# network, and gets the Linux images (rootfs .tar.gz) for the 3 containers.
+- name: "Step 1 - Requirements: network + Linux images"
+  hosts: lab
+  gather_facts: true
+
+  tasks:
+    # ---------------- Pre-flight checks ----------------
+    - name: Make sure this is running inside WSL2
+      ansible.builtin.assert:
+        that: "'microsoft' in ansible_kernel | lower"
+        fail_msg: "Kernel '{{ ansible_kernel }}' is not WSL2. Run this from your WSL2 Ubuntu (see wslinstall.md)."
+
+    - name: Make sure the distro is Ubuntu/Debian (Docker install step uses apt)
+      ansible.builtin.assert:
+        that: ansible_os_family == "Debian"
+        fail_msg: "Found {{ ansible_distribution }}. Use the Ubuntu WSL distro."
+
+    - name: Check the web folder exists
+      ansible.builtin.stat:
+        path: "{{ web_src }}"
+      register: web_dir
+
+    - name: Fail early if the web folder is missing
+      ansible.builtin.assert:
+        that: web_dir.stat.isdir | default(false)
+        fail_msg: "{{ web_src }} not found. Is C: mounted at /mnt/c and the CLOUDPLUS repo there?"
+
+    - name: Check each web file exists
+      ansible.builtin.stat:
+        path: "{{ web_src }}/{{ item }}"
+      loop: "{{ web_files }}"
+      register: web_file_stats
+
+    - name: Fail if a web file is missing
+      ansible.builtin.assert:
+        that: item.stat.exists
+        fail_msg: "Missing {{ item.item }} in {{ web_src }}"
+        quiet: true
+      loop: "{{ web_file_stats.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    # ---------------- Public network / internet access ----------------
+    - name: Install basic network tools
+      ansible.builtin.apt:
+        name: [ca-certificates, curl, iproute2, iptables, dnsutils]
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Check WSL2 has a default route (NAT to Windows)
+      ansible.builtin.command: ip route show default
+      register: default_route
+      changed_when: false
+      failed_when: default_route.stdout == ""
+
+    - name: Check WSL2 can reach the internet
+      ansible.builtin.uri:
+        url: https://download.docker.com
+        method: HEAD
+        timeout: 15
+      register: inet
+      retries: 3
+      delay: 5
+      until: inet.status is defined and inet.status < 400
+
+    - name: Enable IP forwarding so containers can reach the internet
+      ansible.posix.sysctl:
+        name: net.ipv4.ip_forward
+        value: "1"
+        sysctl_set: true
+        state: present
+        reload: true
+
+    - name: Create /etc/docker
+      ansible.builtin.file:
+        path: /etc/docker
+        state: directory
+        mode: "0755"
+
+    - name: Give Docker public DNS servers (WSL's own DNS often fails inside containers)
+      ansible.builtin.copy:
+        dest: /etc/docker/daemon.json
+        mode: "0644"
+        content: "{{ {'dns': docker_dns, 'iptables': true, 'ip-forward': true} | to_nice_json }}\n"
+
+    # ---------------- Linux images (instead of ISOs) ----------------
+    - name: Create images and build folders
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: "{{ lab_user }}"
+        mode: "0755"
+      loop:
+        - "{{ images_dir }}"
+        - "{{ build_dir }}"
+
+    - name: Download rootfs tarballs (skipped if already downloaded)
+      ansible.builtin.get_url:
+        url: "{{ item.rootfs_url }}"
+        dest: "{{ images_dir }}/{{ item.name }}.tar.gz"
+        owner: "{{ lab_user }}"
+        mode: "0644"
+        timeout: 600
+      loop: "{{ distros | selectattr('rootfs_url') | list }}"
+      loop_control:
+        label: "{{ item.name }} <- {{ item.rootfs_url | basename }}"
+      register: dl
+      retries: 3
+      delay: 10
+      until: dl is succeeded
+
+    - name: Summary
+      ansible.builtin.debug:
+        msg:
+          - "Default route: {{ default_route.stdout }}"
+          - "Internet: OK (HTTP {{ inet.status }})"
+          - "Images in {{ images_dir }}: {{ distros | selectattr('rootfs_url') | map(attribute='name') | join(', ') }}"
+          - "Mint is exported from {{ (distros | selectattr('name', 'eq', 'mint') | first).export_from }} in dockerlaunch.yml (needs Docker first)."

@@ -1,0 +1,99 @@
+---
+# PLAYBOOK 1 / step 2 - install.yml
+# Installs Docker Engine (official Docker apt repo) and everything Ansible
+# needs to drive it.
+- name: "Step 2 - Install Docker Engine"
+  hosts: lab
+  gather_facts: true
+
+  tasks:
+    - name: Find where the current docker command comes from
+      ansible.builtin.stat:
+        path: /usr/bin/docker
+        follow: false
+      register: docker_bin
+
+    - name: Stop if Docker Desktop's WSL integration owns the docker command
+      ansible.builtin.assert:
+        that: >-
+          not (docker_bin.stat.islnk | default(false)) or
+          'docker-desktop' not in (docker_bin.stat.lnk_source | default(''))
+        fail_msg: >-
+          /usr/bin/docker points to Docker Desktop ({{ docker_bin.stat.lnk_source | default('') }}).
+          Turn off Docker Desktop > Settings > Resources > WSL integration for this distro,
+          run 'wsl --shutdown' in cmd, reopen WSL and run again.
+
+    - name: Remove old/conflicting Docker packages
+      ansible.builtin.apt:
+        name: [docker.io, docker-doc, docker-compose, podman-docker, containerd, runc]
+        state: absent
+
+    - name: Install prerequisites
+      ansible.builtin.apt:
+        name: [ca-certificates, curl, gnupg, python3-docker, python3-requests]
+        state: present
+        update_cache: true
+
+    - name: Create the apt keyrings folder
+      ansible.builtin.file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: "0755"
+
+    - name: Download Docker's GPG key
+      ansible.builtin.get_url:
+        url: https://download.docker.com/linux/ubuntu/gpg
+        dest: /etc/apt/keyrings/docker.asc
+        mode: "0644"
+
+    - name: Add the Docker apt repository
+      ansible.builtin.apt_repository:
+        repo: >-
+          deb [arch={{ 'amd64' if ansible_architecture == 'x86_64' else 'arm64' }}
+          signed-by=/etc/apt/keyrings/docker.asc]
+          https://download.docker.com/linux/ubuntu {{ ansible_distribution_release }} stable
+        filename: docker
+        state: present
+
+    - name: Install Docker Engine, CLI, containerd, buildx and compose
+      ansible.builtin.apt:
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+          - docker-buildx-plugin
+          - docker-compose-plugin
+        state: present
+        update_cache: true
+
+    - name: Add {{ lab_user }} to the docker group (takes effect on next WSL login)
+      ansible.builtin.user:
+        name: "{{ lab_user }}"
+        groups: docker
+        append: true
+
+    # WSL2 with systemd=true uses systemd; without it we start the service manually.
+    - name: Start + enable Docker (systemd)
+      ansible.builtin.systemd_service:
+        name: docker
+        state: restarted
+        enabled: true
+      when: ansible_service_mgr == "systemd"
+
+    - name: Start Docker (no systemd in this WSL)
+      ansible.builtin.command: service docker restart
+      when: ansible_service_mgr != "systemd"
+      changed_when: true
+
+    - name: Wait for the Docker socket
+      ansible.builtin.wait_for:
+        path: /var/run/docker.sock
+        timeout: 60
+
+    - name: Ask Docker for its version
+      community.docker.docker_host_info:
+      register: docker_info
+
+    - name: Summary
+      ansible.builtin.debug:
+        msg: "Docker {{ docker_info.host_info.ServerVersion }} is running ({{ ansible_service_mgr }})."

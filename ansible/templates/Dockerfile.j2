@@ -1,0 +1,21 @@
+# Rendered by dockerlaunch.yml for: {{ item.name }}
+# Base image = the rootfs tar.gz imported with `docker import`.
+FROM cloudplus/{{ item.name }}-base:latest
+
+ENV container=docker
+{% if item.pkg == 'apt' %}
+ENV DEBIAN_FRONTEND=noninteractive
+# Stop package scripts from trying to start services during the build.
+RUN printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d && chmod +x /usr/sbin/policy-rc.d \
+ && apt-get update \
+ && apt-get install -y --no-install-recommends nginx ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+{% else %}
+RUN dnf -y install nginx \
+ && dnf clean all
+{% endif %}
+
+RUN mkdir -p {{ web_root }}
+EXPOSE 80
+STOPSIGNAL SIGQUIT
+CMD ["nginx", "-g", "daemon off;"]

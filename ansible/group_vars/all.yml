@@ -1,0 +1,68 @@
+---
+# ---------------------------------------------------------------------------
+# Shared settings for every playbook in playbook1/ and run.yml
+# ---------------------------------------------------------------------------
+
+# Folder that holds ansible.cfg / inventory.ini (works no matter which
+# playbook file is running).
+project_root: "{{ inventory_dir }}"
+images_dir: "{{ project_root }}/images"   # rootfs .tar.gz files
+build_dir: "{{ project_root }}/build"     # rendered Dockerfiles / configs
+
+# The normal (non-root) WSL user who runs ansible-playbook.
+lab_user: "{{ lookup('env', 'SUDO_USER') or lookup('env', 'USER') }}"
+
+timezone: Asia/Manila
+
+# ---- Web content ------------------------------------------------------------
+# Only these top-level files are copied. The 'web sim/' folder is never used.
+web_src: /mnt/c/Users/Gab/Documents/GitHub/CLOUDPLUS/web
+web_files:
+  - sample.html
+  - login.html
+web_index: sample.html
+web_root: /var/www/cloudplus      # webroot inside each container
+
+# ---- Docker "public" network ---------------------------------------------
+# A user-defined bridge: containers talk to each other by name and reach the
+# internet through WSL2's NAT.
+# Lab numbering: 10.m.1.x  ->  set your own m here, or per run:
+#   ansible-playbook run.yml -K -e lab_m=25
+lab_m: 1
+docker_network:
+  name: cloudplus_net
+  subnet: "10.{{ lab_m }}.1.0/24"
+  gateway: "10.{{ lab_m }}.1.1"
+docker_dns:
+  - 1.1.1.1
+  - 8.8.8.8
+
+# ---- The 3 containers -----------------------------------------------------
+# rootfs_url  -> downloaded as images/<name>.tar.gz in requirement.yml
+# export_from -> no official tarball exists, so dockerlaunch.yml pulls this
+#                image once and exports it to images/<name>.tar.gz
+distros:
+  - name: ubuntu
+    container: web-ubuntu
+    ip: "10.{{ lab_m }}.1.210"
+    host_port: 8081
+    pkg: apt
+    nginx_user: www-data
+    rootfs_url: https://cloud-images.ubuntu.com/wsl/releases/24.04/current/ubuntu-noble-wsl-amd64-24.04lts.rootfs.tar.gz
+
+  - name: mint
+    container: web-mint
+    ip: "10.{{ lab_m }}.1.230"
+    host_port: 8082
+    pkg: apt
+    nginx_user: www-data
+    rootfs_url: ""
+    export_from: linuxmintd/mint22.3-amd64:latest
+
+  - name: rocky
+    container: web-rocky
+    ip: "10.{{ lab_m }}.1.220"
+    host_port: 8083
+    pkg: dnf
+    nginx_user: nginx
+    rootfs_url: https://dl.rockylinux.org/pub/rocky/9/images/x86_64/Rocky-9-WSL-Base.latest.x86_64.wsl

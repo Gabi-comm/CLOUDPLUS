@@ -1,0 +1,30 @@
+# Rendered by web.yml for: {{ item.container }} ({{ item.name }})
+user {{ item.nginx_user }};
+worker_processes auto;
+pid /run/nginx.pid;
+
+events {
+    worker_connections 512;
+}
+
+http {
+    include       /etc/nginx/mime.types;
+    default_type  application/octet-stream;
+    sendfile      on;
+    access_log    /var/log/nginx/access.log;
+    error_log     /var/log/nginx/error.log;
+
+    server {
+        listen 80 default_server;
+        server_name _;
+        root  {{ web_root }};
+        index {{ web_index }};
+
+        # Static files only.
+        location / {
+            try_files $uri $uri/ =404;
+        }
+
+        add_header X-Served-By "{{ item.container }}" always;
+    }
+}

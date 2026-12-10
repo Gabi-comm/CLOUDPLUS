@@ -1,0 +1,144 @@
+---
+# PLAYBOOK 1 / step 3 - dockerlaunch.yml
+# Turns each rootfs tar.gz into a Docker image, creates the public bridge
+# network, and launches the 3 containers - each with its own fixed IP.
+- name: "Step 3 - Launch Docker + 3 containers"
+  hosts: lab
+  gather_facts: false
+
+  tasks:
+    - name: Make sure Docker is up
+      community.docker.docker_host_info:
+
+    # ---------- Mint: no official tarball, so export one ----------
+    - name: Check which rootfs tarballs exist
+      ansible.builtin.stat:
+        path: "{{ images_dir }}/{{ item.name }}.tar.gz"
+      loop: "{{ distros }}"
+      loop_control:
+        label: "{{ item.name }}"
+      register: tarballs
+
+    - name: Pull the image to export (only for distros with no tarball yet)
+      community.docker.docker_image_pull:
+        name: "{{ item.item.export_from }}"
+      loop: "{{ tarballs.results }}"
+      loop_control:
+        label: "{{ item.item.name }}"
+      when: not item.stat.exists and item.item.export_from is defined
+
+    - name: Export it to images/<name>.tar.gz
+      ansible.builtin.shell: |
+        set -euo pipefail
+        cid=$(docker create {{ item.item.export_from }} /bin/true)
+        docker export "$cid" | gzip > "{{ images_dir }}/{{ item.item.name }}.tar.gz"
+        docker rm "$cid" >/dev/null
+      args:
+        executable: /bin/bash
+        creates: "{{ images_dir }}/{{ item.item.name }}.tar.gz"
+      loop: "{{ tarballs.results }}"
+      loop_control:
+        label: "{{ item.item.name }}"
+      when: not item.stat.exists and item.item.export_from is defined
+
+    # ---------- tar.gz -> base image (docker import) ----------
+    - name: Look for existing base images
+      community.docker.docker_image_info:
+        name: "cloudplus/{{ item.name }}-base:latest"
+      loop: "{{ distros }}"
+      loop_control:
+        label: "{{ item.name }}"
+      register: base_info
+
+    - name: Import each rootfs tar.gz as a base image
+      ansible.builtin.command: >-
+        docker import {{ images_dir }}/{{ item.item.name }}.tar.gz
+        cloudplus/{{ item.item.name }}-base:latest
+      loop: "{{ base_info.results }}"
+      loop_control:
+        label: "{{ item.item.name }}"
+      when: item.images | length == 0
+      changed_when: true
+
+    # ---------- base image + nginx -> web image ----------
+    - name: Create a build folder per distro
+      ansible.builtin.file:
+        path: "{{ build_dir }}/{{ item.name }}"
+        state: directory
+        mode: "0755"
+      loop: "{{ distros }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Render each Dockerfile
+      ansible.builtin.template:
+        src: "{{ project_root }}/templates/Dockerfile.j2"
+        dest: "{{ build_dir }}/{{ item.name }}/Dockerfile"
+        mode: "0644"
+      loop: "{{ distros }}"
+      loop_control:
+        label: "{{ item.name }}"
+      register: dockerfiles
+
+    - name: Build the web images (nginx on each distro)
+      community.docker.docker_image_build:
+        name: "cloudplus/{{ item.item.name }}-web"
+        tag: latest
+        path: "{{ build_dir }}/{{ item.item.name }}"
+        rebuild: "{{ 'always' if item.changed else 'never' }}"
+        network: host
+      loop: "{{ dockerfiles.results }}"
+      loop_control:
+        label: "{{ item.item.name }}"
+
+    # ---------- network + containers ----------
+    - name: Create the public bridge network
+      community.docker.docker_network:
+        name: "{{ docker_network.name }}"
+        driver: bridge
+        ipam_config:
+          - subnet: "{{ docker_network.subnet }}"
+            gateway: "{{ docker_network.gateway }}"
+        state: present
+
+    - name: Launch the 3 containers, each pinned to its own IP
+      community.docker.docker_container:
+        name: "{{ item.container }}"
+        image: "cloudplus/{{ item.name }}-web:latest"
+        hostname: "{{ item.container }}"
+        networks:
+          - name: "{{ docker_network.name }}"
+            ipv4_address: "{{ item.ip }}"
+        network_mode: "{{ docker_network.name }}"   # only this network, not the default bridge
+        published_ports:
+          - "{{ item.host_port }}:80"
+        dns_servers: "{{ docker_dns }}"
+        env:
+          TZ: "{{ timezone }}"
+        restart_policy: unless-stopped
+        state: started
+      loop: "{{ distros }}"
+      loop_control:
+        label: "{{ item.container }} -> {{ item.ip }}"
+
+    - name: Read back each container's IP
+      community.docker.docker_container_info:
+        name: "{{ item.container }}"
+      loop: "{{ distros }}"
+      loop_control:
+        label: "{{ item.container }}"
+      register: cinfo
+
+    - name: Check every container got the IP it was assigned
+      ansible.builtin.assert:
+        that: >-
+          item.container.NetworkSettings.Networks[docker_network.name].IPAddress == item.item.ip
+        fail_msg: "{{ item.item.container }} did not get {{ item.item.ip }}"
+        quiet: true
+      loop: "{{ cinfo.results }}"
+      loop_control:
+        label: "{{ item.item.container }}"
+
+    - name: Summary
+      ansible.builtin.debug:
+        msg: "{{ distros | map(attribute='container') | zip(distros | map(attribute='ip')) | map('join', ' = ') | list }}"
