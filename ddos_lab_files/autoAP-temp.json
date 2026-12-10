@@ -1,21 +1,21 @@
 {
-    "monitor": m,
+    "monitor": 42,
 
     "aironetInfo": {
         "device_type": "cisco_ios_telnet",
-        "host": "10.<M>.10.3",
+        "host": "10.42.10.3",
         "username": "admin",
         "password": "pass",
         "secret": "pass"
     },
 
     "aironetConfig": {
-        "ssid": "Grafana-<M>",
+        "ssid": "Grafana-42",
         "authentication": "open",
         "key-man": "wpa version 2",
         "wifi-pass": "C1sc0123",
         "encr-mod": "aes-ccm",
         "radios": ["Dot11Radio0", "Dot11Radio1"],
-        "vlan": "m"
+        "vlan": "42"
     }
 }

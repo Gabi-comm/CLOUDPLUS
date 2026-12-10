@@ -1,0 +1,60 @@
+configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+ap(config)#dot11 ssid Grafana-42
+ap(config-ssid)# authentication open
+ap(config-ssid)# authentication key-management wpa version 2
+ap(config-ssid)# wpa-psk ascii 0 C1sc0123
+ap(config-ssid)# guest-mode
+ap(config-ssid)#exit
+ap(config)#interface Dot11Radio0
+ap(config-if)# encryption mode ciphers aes-ccm
+ap(config-if)# ssid Grafana-42
+ap(config-if)# no shutdown
+ap(config-if)#exit
+ap(config)#interface Dot11Radio1
+ap(config-if)# encryption mode ciphers aes-ccm
+ap(config-if)# ssid Grafana-42
+ap(config-if)# no shutdown
+ap(config-if)#exit
+ap(config)#end
+ap#
+
+dot11 ssid Grafana-42
+   authentication open 
+   authentication key-management wpa version 2
+   guest-mode
+   wpa-psk ascii 7 0225554808565E731F
+interface Dot11Radio0
+ no ip address
+ !
+ encryption mode ciphers aes-ccm 
+ !
+ ssid Grafana-42
+ !
+ antenna gain 0
+ stbc
+ station-role root
+ bridge-group 1
+ bridge-group 1 subscriber-loop-control
+ bridge-group 1 spanning-disabled
+ bridge-group 1 block-unknown-source
+ no bridge-group 1 source-learning
+ no bridge-group 1 unicast-flooding
+interface Dot11Radio1
+ no ip address
+ !
+ encryption mode ciphers aes-ccm 
+ !
+ ssid Grafana-42
+ !
+ antenna gain 0
+ peakdetect
+ dfs band 3 block
+ channel dfs
+ station-role root
+ bridge-group 1
+ bridge-group 1 subscriber-loop-control
+ bridge-group 1 spanning-disabled
+ bridge-group 1 block-unknown-source
+ no bridge-group 1 source-learning
+ no bridge-group 1 unicast-flooding
